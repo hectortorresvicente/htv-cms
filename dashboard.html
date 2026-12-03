@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="robots" content="noindex,nofollow"/>
+  <title>Editor · HTV CMS</title>
+  <link rel="stylesheet" href="./assets/css/base.css"/>
+  <link rel="stylesheet" href="./assets/css/dashboard.css"/>
+  <link rel="stylesheet" href="./assets/css/editor.css"/>
+  <link rel="stylesheet" href="./assets/css/publication.css"/>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script type="module" src="./assets/js/pages/dashboard.js"></script>
+</head>
+<body>
+  <p id="loading" style="padding:35px">Verificando sesión y permisos...</p>
+  <div id="dashboard" class="app-shell" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="./dashboard.html"><span class="logo" aria-hidden="true">HT</span><span>HTV CMS</span></a>
+      <nav class="nav-side" aria-label="Administración">
+        <a class="nav-item active" href="#editar"><span class="circle"></span> Editar borrador</a>
+        <a class="nav-item" href="#publicacion"><span class="circle"></span> Publicar cambios</a>
+        <a class="nav-item" href="#versiones"><span class="circle"></span> Historial</a>
+        <a class="nav-item" href="#publicado"><span class="circle"></span> Ver publicado</a>
+        <a class="nav-item" href="https://hectortorresvicente.github.io/enlaces/" target="_blank" rel="noopener noreferrer">↗ Ver tarjeta QR</a>
+      </nav>
+      <div class="sidebar-foot">PRO_000_GC · Fase 3<br/>Editor · Publicaciones · Historial</div>
+    </aside>
+    <main class="main-content" id="editar">
+      <header class="topbar">
+        <div class="topbar-left"><span class="eyebrow">PROYECTO QR · CMS</span><h1>Editor de contenidos</h1><p class="muted">Añade y reorganiza enlaces sin alterar la tarjeta pública.</p></div>
+        <div class="top-actions">
+          <div class="userbox"><strong id="user-email"></strong><span>Rol: <span id="user-role"></span></span></div>
+          <button id="logout-button" class="btn btn-outline" type="button">Cerrar sesión</button>
+        </div>
+      </header>
+      <div class="info-strip"><strong>Guardar borrador</strong> no modifica tu QR. Solo <strong>Publicar cambios</strong> actualiza la web pública. Puedes recuperar publicaciones anteriores desde el historial.</div>
+      <section class="stats" aria-label="Estado del contenido">
+        <article class="stat"><div class="caption">Versión pública</div><div class="value" id="version">—</div></article>
+        <article class="stat"><div class="caption">Secciones publicadas</div><div class="value" id="section-count">—</div></article>
+        <article class="stat"><div class="caption">Enlaces publicados</div><div class="value" id="link-count">—</div></article>
+        <article class="stat"><div class="caption">Enlaces visibles</div><div class="value" id="visible-count">—</div></article>
+      </section>
+      <div id="dashboard-error" class="alert" role="alert" hidden></div>
+      <section class="draft-panel" aria-labelledby="draft-heading">
+        <div class="draft-heading-row">
+          <div><h2 id="draft-heading">Tu borrador editable</h2><p class="muted">Basado en la publicación <strong id="draft-base-version">—</strong>. Guardado por última vez: <span id="draft-updated-at">—</span>.</p></div>
+          <span id="draft-state" class="badge">Cargando...</span>
+        </div>
+        <p id="read-only-warning" class="alert" hidden>Tu rol permite consultar, pero no guardar cambios.</p>
+        <div class="draft-toolbar">
+          <div class="draft-numbers">Revisión <strong id="draft-version">—</strong> · <strong id="draft-section-count">—</strong> secciones · <strong id="draft-link-count">—</strong> enlaces</div>
+          <div class="draft-buttons">
+            <button type="button" class="btn btn-outline" id="reset-local-button" disabled>Descartar cambios locales</button>
+            <button type="button" class="btn btn-primary" id="save-draft-button" disabled>Guardar borrador</button>
+          </div>
+        </div>
+        <p id="editor-status" class="editor-feedback" role="status" aria-live="polite">Cargando datos...</p>
+        <div id="draft-editor"></div>
+      </section>
+      <section id="publicacion" class="publish-panel" aria-labelledby="publish-heading">
+        <h2 id="publish-heading">Publicar cambios en tu tarjeta QR</h2>
+        <p class="muted">Publica únicamente un borrador guardado. Se creará una nueva versión en PostgreSQL y el QR seguirá teniendo la misma dirección.</p>
+        <div class="publish-row">
+          <label class="edit-field" for="publish-summary"><span class="edit-label">Descripción del cambio</span>
+            <input id="publish-summary" class="edit-input" maxlength="200" placeholder="Ej.: Actualización de enlaces" value="Actualización de contenidos"/>
+          </label>
+          <button type="button" class="btn btn-primary" id="publish-button" disabled>Publicar cambios</button>
+        </div>
+        <p id="publish-state" class="publication-note" role="status" aria-live="polite">Comprobando publicación...</p>
+        <p id="publication-error" class="alert" role="alert" hidden></p>
+      </section>
+      <section id="versiones" class="history-panel" aria-labelledby="versions-heading">
+        <h2 id="versions-heading">Historial y recuperación</h2>
+        <p class="muted">Restaurar una versión anterior crea una nueva publicación y mantiene el historial. No permite sobrescribir borradores pendientes.</p>
+        <div id="versions-list" aria-live="polite"><p class="muted">Cargando historial...</p></div>
+      </section>
+      <section id="publicado" class="published-panel">
+        <div class="section-head"><div><h2>Vista del contenido publicado: <span id="site-name">Proyecto QR</span></h2><p>Última publicación: <span id="published-at">—</span></p></div>
+        <button id="refresh-button" class="btn btn-outline" type="button">Actualizar desde PostgreSQL</button></div>
+        <div id="sections-list" aria-live="polite"></div>
+      </section>
+      <footer class="footer">HTV CMS · Borradores privados, publicación controlada e historial de versiones.</footer>
+    </main>
+  </div>
+</body>
+</html>

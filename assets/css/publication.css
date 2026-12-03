@@ -1,0 +1,19 @@
+.publish-panel,.history-panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:var(--shadow);margin:14px 0 28px}
+.publish-panel h2,.history-panel h2{font-size:1.28rem;margin:0 0 8px}
+.publish-panel p,.history-panel p{font-size:.86rem;line-height:1.55}
+.publish-row{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-top:18px}
+.publish-row .edit-field{flex:1;min-width:220px}
+.publish-row .btn{min-height:44px}
+.history-entry{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:16px 0}
+.history-entry:last-child{border-bottom:0}
+.history-header{display:flex;align-items:center;gap:11px}
+.history-description{min-width:0}
+.history-summary{margin:5px 0;color:var(--ink)}
+.history-date{font-size:.78rem;color:var(--sub)}
+.history-restore{white-space:nowrap;flex-shrink:0}
+.publication-note{padding:10px 12px;background:#effaf8;border-radius:10px;font-size:.81rem;color:#285d5b}
+@media (max-width:620px){.publish-panel,.history-panel{padding:16px}.publish-row .btn{width:100%}.history-entry{align-items:flex-start}}
+
+#editar,#publicacion,#versiones,#publicado{scroll-margin-top:20px}
+#publication-error{margin:12px 0 0}
+.nav-side a:focus-visible{outline:2px solid #6be7dc;outline-offset:3px}

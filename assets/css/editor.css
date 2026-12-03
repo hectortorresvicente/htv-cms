@@ -1,0 +1,34 @@
+.draft-panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;margin:12px 0 34px;box-shadow:var(--shadow)}
+.draft-heading-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.draft-heading-row h2{margin:0 0 6px;font-size:1.35rem;letter-spacing:-.03em}
+.draft-heading-row p{margin:0;font-size:.81rem;line-height:1.5}
+.status-attention{background:#fff5e8;border-color:#f0d7b1;color:#9e6025}
+.draft-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding:20px 0 13px;border-bottom:1px solid var(--line)}
+.draft-numbers{font-size:.82rem;color:var(--sub)}
+.draft-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.editor-feedback{font-size:.82rem;color:#177b76;background:#eef9f7;border-radius:10px;padding:11px 13px;margin:14px 0 20px}
+.editor-general{background:#f8fcfb;border:1px solid #dfece9;border-radius:15px;padding:18px;display:grid;grid-template-columns:1fr 1.5fr;gap:16px;margin-bottom:20px}
+.edit-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.edit-label{font-size:.8rem;color:#386b70;font-weight:700}
+.edit-input{font:inherit;width:100%;border:1px solid #cce2de;border-radius:9px;padding:11px;color:var(--ink);background:#fff;min-width:0}
+textarea.edit-input{resize:vertical;min-height:44px}
+.edit-input:focus-visible,select.edit-input:focus-visible{outline:2px solid #36bcb5;outline-offset:1px}
+.small-note{font-size:.78rem;line-height:1.5;margin:0;grid-column:1/-1;word-break:break-all}
+.edit-section{border:1px solid #d5e8e5;border-radius:16px;padding:18px;margin:17px 0;background:#fff}
+.edit-section-top{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:13px}
+.section-label{font-size:.9rem;font-weight:800;margin-right:auto}
+.edit-order{display:flex;gap:4px}
+.mini-button{font:inherit;font-size:.77rem;border:1px solid #d4e6e3;background:#f7fbfa;color:#24545b;border-radius:9px;padding:9px 11px;font-weight:700}
+.mini-button:hover:not(:disabled){background:#e8f7f3}
+.mini-button:disabled{opacity:.45}
+.mini-danger{color:#98554e;border-color:#eddbd5;background:#fff8f6}
+.edit-switch{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:.79rem;cursor:pointer}
+.edit-switch input{width:17px;height:17px;accent-color:#108b89}
+.edit-links{display:grid;gap:12px;margin:20px 0 15px}
+.edit-link{border:1px solid #e4efed;background:#fafdfc;border-radius:12px;padding:15px}
+.edit-link-top{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;align-items:center;margin-bottom:13px}
+.link-number{font-size:.76rem;font-weight:800;color:#477477;margin-right:auto}
+.edit-fields-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.published-panel{border-top:1px solid var(--line);padding-top:16px;margin-top:22px}
+@media (max-width:900px){.editor-general,.edit-fields-grid{grid-template-columns:1fr}}
+@media (max-width:600px){.draft-panel{padding:14px}.draft-toolbar{align-items:stretch}.draft-buttons{width:100%}.draft-buttons .btn{flex:1;padding:12px 10px;font-size:.82rem}.edit-section{padding:12px}.edit-link{padding:12px}.mini-button{padding:8px 9px}}

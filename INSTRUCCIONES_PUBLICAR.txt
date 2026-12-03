@@ -1,0 +1,32 @@
+# HTV CMS · publicación en GitHub Pages
+
+## Qué es este paquete
+Contiene exclusivamente el sitio estático del CMS v0.3.1: HTML, CSS y JS.
+NO incluye SQL, pruebas ni documentación privada, ni claves secretas.
+No sustituye ni modifica la web QR del repositorio `enlaces`.
+
+## Antes de subir
+1. Abre `assets/js/api/config.js`.
+2. Sustituye `PEGA_TU_CLAVE_PUBLICA_AQUI` por la clave pública `sb_publishable_...` de tu proyecto Supabase.
+3. No añadas `sb_secret_`, `service_role`, contraseñas ni tokens.
+
+## Publicación
+1. Crea un repositorio público llamado `htv-cms` en GitHub, bajo el usuario `hectortorresvicente`.
+2. Sube el CONTENIDO de esta carpeta a la raíz del repositorio. 
+   `index.html` y `dashboard.html` deben estar en la raíz y `assets/` debe conservar su estructura.
+3. Confirma los archivos con Commit changes.
+4. En Settings > Pages, Source: Deploy from a branch; Branch: main; Folder: /(root); Save.
+5. Comprueba: https://hectortorresvicente.github.io/htv-cms/
+6. Inicia sesión, revisa que aparecen tus secciones y enlaces, y prueba un borrador antes de publicar.
+
+## Nota sobre URLs de autenticación
+El inicio de sesión con correo y contraseña no necesita un redirect_to.
+Si posteriormente implementas recuperación de contraseña o enlaces mágicos,
+actualiza las Redirect URLs de Supabase para el dominio publicado, sin dejar
+redirecciones localhost como configuración de producción.
+
+## Seguridad
+- Publicar un CMS estático NO hace privados sus archivos HTML, CSS y JS.
+- La protección de datos debe realizarla Supabase Auth y las operaciones SQL autorizadas.
+- La clave publicable no es secreta, pero requiere políticas de autorización correctas.
+- No actives registro público de administradores ni publiques claves secretas.
