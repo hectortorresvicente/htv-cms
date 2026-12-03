@@ -1,0 +1,94 @@
+
+name: HTV CMS - Despliegue PRE
+
+on:
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: htv-cms-pre
+  cancel-in-progress: true
+
+jobs:
+  desplegar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar codigo del CMS
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Validar JavaScript
+        run: |
+          find assets/js -type f -name '*.js' -exec node --check {} \;
+
+      - name: Clonar repositorio PRE
+        run: |
+          git clone https://github.com/hectortorresvicente/htv-cms-pre.git pre
+          git -C pre checkout -B main
+
+      - name: Preparar archivos publicos
+        run: |
+          cp index.html dashboard.html pre/
+          rm -rf pre/assets
+          cp -R assets pre/assets
+          touch pre/.nojekyll
+
+      - name: Aislar Supabase de produccion
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("pre/assets/js/api/config.js")
+          if not path.is_file():
+              raise SystemExit("Falta config.js. Despliegue detenido.")
+
+          content = path.read_text(encoding="utf-8")
+          pattern = r"https://[a-zA-Z0-9-]+\.supabase\.co"
+
+          if not re.search(pattern, content):
+              raise SystemExit("No se detecta la URL esperada de Supabase.")
+
+          content = re.sub(
+              pattern,
+              "https://pre-no-configurada.invalid",
+              content
+          )
+          content = re.sub(
+              r"sb_publishable_[a-zA-Z0-9_-]+",
+              "sb_publishable_PRE_PENDIENTE",
+              content
+          )
+          path.write_text(content, encoding="utf-8")
+          PY
+
+      - name: Publicar en repositorio PRE
+        env:
+          PRE_DEPLOY_TOKEN: ${{ secrets.PRE_DEPLOY_TOKEN }}
+        run: |
+          if [ -z "$PRE_DEPLOY_TOKEN" ]; then
+            echo "Falta PRE_DEPLOY_TOKEN"
+            exit 1
+          fi
+
+          git -C pre config user.name "github-actions[bot]"
+          git -C pre config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C pre add -A
+
+          if ! git -C pre diff --cached --quiet; then
+            git -C pre commit -m "deploy(pre): ${GITHUB_SHA::7}"
+
+            AUTH=$(printf "x-access-token:%s" "$PRE_DEPLOY_TOKEN" | base64 -w0)
+
+            git -C pre \
+              -c http.extraheader="AUTHORIZATION: basic $AUTH" \
+              push origin HEAD:main
+          fi
