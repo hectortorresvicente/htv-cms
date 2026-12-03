@@ -1,0 +1,25 @@
+
+name: HTV CMS - Integracion continua
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop, main]
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Validar sintaxis JavaScript
+        run: |
+          find assets/js -type f -name '*.js' -exec node --check {} \;
