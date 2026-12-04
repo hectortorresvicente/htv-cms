@@ -14,81 +14,160 @@ concurrency:
 
 jobs:
   desplegar:
+    name: Validar y desplegar en PRE
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Obtener el codigo desde develop
       - name: Descargar codigo del CMS
         uses: actions/checkout@v4
 
+      # 2. Preparar entorno de validacion
       - name: Preparar Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
 
+      # 3. Comprobar sintaxis JavaScript
       - name: Validar JavaScript
         run: |
-          find assets/js -type f -name '*.js' -exec node --check {} \;
+          find assets/js -type f -name '*.js' -print0 |
+            xargs -0 -r -n1 node --check
 
+      # 4. Obtener repositorio de preproduccion
       - name: Clonar repositorio PRE
         run: |
-          git clone https://github.com/hectortorresvicente/htv-cms-pre.git pre
+          git clone \
+            https://github.com/hectortorresvicente/htv-cms-pre.git \
+            pre
+
           git -C pre checkout -B main
 
+      # 5. Preparar aplicacion para publicar
       - name: Preparar archivos publicos
         run: |
           cp index.html dashboard.html pre/
+
           rm -rf pre/assets
           cp -R assets pre/assets
+
           touch pre/.nojekyll
 
-      - name: Aislar Supabase de produccion
+      # 6. Configurar Supabase PRE
+      - name: Configurar Supabase PRE
+        env:
+          PRE_SUPABASE_URL: ${{ vars.PRE_SUPABASE_URL }}
+          PRE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PRE_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           python3 - <<'PY'
-          from pathlib import Path
+          import os
           import re
+          from pathlib import Path
 
-          path = Path("pre/assets/js/api/config.js")
+          url = os.environ.get(
+              "PRE_SUPABASE_URL", ""
+          ).strip().rstrip("/")
+
+          key = os.environ.get(
+              "PRE_SUPABASE_PUBLISHABLE_KEY", ""
+          ).strip()
+
+          # Validar configuracion recibida
+          if not re.fullmatch(
+              r"https://[a-z0-9-]+\.supabase\.co", url
+          ):
+              raise SystemExit(
+                  "ERROR: URL de Supabase PRE no valida"
+              )
+
+          if not re.fullmatch(
+              r"sb_publishable_[A-Za-z0-9_-]+", key
+          ):
+              raise SystemExit(
+                  "ERROR: Clave publica PRE no valida"
+              )
+
+          # Localizar configuracion del CMS
+          path = Path(
+              "pre/assets/js/api/config.js"
+          )
+
           if not path.is_file():
-              raise SystemExit("Falta config.js. Despliegue detenido.")
+              raise SystemExit(
+                  "ERROR: No existe config.js"
+              )
 
-          content = path.read_text(encoding="utf-8")
-          pattern = r"https://[a-zA-Z0-9-]+\.supabase\.co"
+          content = path.read_text(
+              encoding="utf-8"
+          )
 
-          if not re.search(pattern, content):
-              raise SystemExit("No se detecta la URL esperada de Supabase.")
+          # Impedir publicar claves privadas
+          if "sb_secret_" in content or "service_role" in content:
+              raise SystemExit(
+                  "ERROR: Configuracion contiene referencias a claves privadas"
+              )
 
-          content = re.sub(
-              pattern,
-              "https://pre-no-configurada.invalid",
+          # Sustituir URL por Supabase PRE
+          content, n_url = re.subn(
+              r"https://[a-zA-Z0-9-]+\.supabase\.co|https://pre-no-configurada\.invalid",
+              lambda _: url,
               content
           )
-          content = re.sub(
-              r"sb_publishable_[a-zA-Z0-9_-]+",
-              "sb_publishable_PRE_PENDIENTE",
+
+          # Sustituir clave publica
+          content, n_key = re.subn(
+              r"sb_publishable_[A-Za-z0-9_-]+|PEGA_TU_CLAVE_PUBLICA_AQUI",
+              lambda _: key,
               content
           )
-          path.write_text(content, encoding="utf-8")
+
+          if n_url == 0 or n_key == 0:
+              raise SystemExit(
+                  "ERROR: No se pudo actualizar config.js"
+              )
+
+          # Guardar configuracion de PRE
+          path.write_text(
+              content,
+              encoding="utf-8"
+          )
+
+          print(
+              "OK: Configuracion Supabase PRE preparada"
+          )
           PY
 
+      # 7. Publicar automaticamente en PRE
       - name: Publicar en repositorio PRE
         env:
           PRE_DEPLOY_TOKEN: ${{ secrets.PRE_DEPLOY_TOKEN }}
         run: |
           if [ -z "$PRE_DEPLOY_TOKEN" ]; then
-            echo "Falta PRE_DEPLOY_TOKEN"
+            echo "ERROR: Falta PRE_DEPLOY_TOKEN"
             exit 1
           fi
 
-          git -C pre config user.name "github-actions[bot]"
-          git -C pre config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C pre config \
+            user.name "github-actions[bot]"
+
+          git -C pre config \
+            user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+
           git -C pre add -A
 
           if ! git -C pre diff --cached --quiet; then
-            git -C pre commit -m "deploy(pre): ${GITHUB_SHA::7}"
+
+            git -C pre commit \
+              -m "deploy(pre): ${GITHUB_SHA::7}"
 
             AUTH=$(printf "x-access-token:%s" "$PRE_DEPLOY_TOKEN" | base64 -w0)
 
             git -C pre \
               -c http.extraheader="AUTHORIZATION: basic $AUTH" \
               push origin HEAD:main
+
+            echo "OK: Despliegue PRE completado"
+          else
+            echo "OK: Sin cambios para desplegar"
           fi
