@@ -18,23 +18,19 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Obtener el codigo desde develop
       - name: Descargar codigo del CMS
         uses: actions/checkout@v4
 
-      # 2. Preparar entorno de validacion
       - name: Preparar Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
 
-      # 3. Comprobar sintaxis JavaScript
       - name: Validar JavaScript
         run: |
           find assets/js -type f -name '*.js' -print0 |
             xargs -0 -r -n1 node --check
 
-      # 4. Obtener repositorio de preproduccion
       - name: Clonar repositorio PRE
         run: |
           git clone \
@@ -43,7 +39,6 @@ jobs:
 
           git -C pre checkout -B main
 
-      # 5. Preparar aplicacion para publicar
       - name: Preparar archivos publicos
         run: |
           cp index.html dashboard.html pre/
@@ -53,7 +48,6 @@ jobs:
 
           touch pre/.nojekyll
 
-      # 6. Configurar Supabase PRE
       - name: Configurar Supabase PRE
         env:
           PRE_SUPABASE_URL: ${{ vars.PRE_SUPABASE_URL }}
@@ -72,22 +66,22 @@ jobs:
               "PRE_SUPABASE_PUBLISHABLE_KEY", ""
           ).strip()
 
-          # Validar configuracion recibida
           if not re.fullmatch(
-              r"https://[a-z0-9-]+\.supabase\.co", url
+              r"https://[a-z0-9-]+\.supabase\.co",
+              url
           ):
               raise SystemExit(
                   "ERROR: URL de Supabase PRE no valida"
               )
 
           if not re.fullmatch(
-              r"sb_publishable_[A-Za-z0-9_-]+", key
+              r"sb_publishable_[A-Za-z0-9_-]+",
+              key
           ):
               raise SystemExit(
                   "ERROR: Clave publica PRE no valida"
               )
 
-          # Localizar configuracion del CMS
           path = Path(
               "pre/assets/js/api/config.js"
           )
@@ -101,22 +95,18 @@ jobs:
               encoding="utf-8"
           )
 
-          # Impedir publicar claves privadas
-          if "sb_secret_" in content or "service_role" in content:
-              raise SystemExit(
-                  "ERROR: Configuracion contiene referencias a claves privadas"
-              )
-
-          # Sustituir URL por Supabase PRE
+          # Sustituir direccion de Supabase
           content, n_url = re.subn(
-              r"https://[a-zA-Z0-9-]+\.supabase\.co|https://pre-no-configurada\.invalid",
+              r"https://[a-zA-Z0-9-]+\.supabase\.co"
+              r"|https://pre-no-configurada\.invalid",
               lambda _: url,
               content
           )
 
           # Sustituir clave publica
           content, n_key = re.subn(
-              r"sb_publishable_[A-Za-z0-9_-]+|PEGA_TU_CLAVE_PUBLICA_AQUI",
+              r"sb_publishable_[A-Za-z0-9_-]+"
+              r"|PEGA_TU_CLAVE_PUBLICA_AQUI",
               lambda _: key,
               content
           )
@@ -126,18 +116,34 @@ jobs:
                   "ERROR: No se pudo actualizar config.js"
               )
 
-          # Guardar configuracion de PRE
+          # Comprobar claves reales, no comentarios
+          active_lines = [
+              line for line in content.splitlines()
+              if not line.lstrip().startswith(
+                  ("//", "*", "/*")
+              )
+          ]
+
+          active_code = "\n".join(active_lines)
+
+          if re.search(
+              r"""(?:=|:)\s*['"](?:sb_secret_|service_role)""",
+              active_code
+          ):
+              raise SystemExit(
+                  "ERROR: Posible clave privada en config.js"
+              )
+
           path.write_text(
               content,
               encoding="utf-8"
           )
 
           print(
-              "OK: Configuracion Supabase PRE preparada"
+              "OK: Configuracion Supabase PRE validada"
           )
           PY
 
-      # 7. Publicar automaticamente en PRE
       - name: Publicar en repositorio PRE
         env:
           PRE_DEPLOY_TOKEN: ${{ secrets.PRE_DEPLOY_TOKEN }}
